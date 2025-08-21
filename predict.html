@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Train Delay Predictor</title>
+  <style>
+    * {
+      margin: 0; padding: 0; box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+    body {
+      height: 100vh; 
+      display: flex;
+      justify-content: center; 
+      align-items: center;
+      background: #000; 
+      overflow: hidden;
+      color: white; 
+      text-align: center;
+      flex-direction: column;
+    }
+
+    /* Navigation bar */
+    nav {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 40px;
+      background: rgba(0,0,0,0.6);
+      z-index: 1000;
+    }
+    nav h1 {
+      font-size: 1.2rem;
+      color: white;
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 20px;
+    }
+    nav ul li {
+      list-style: none;
+    }
+    nav ul li a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      transition: color 0.3s;
+    }
+    nav ul li a:hover {
+      color: #ff6600;
+    }
+
+    /* Video background */
+    .bg-video {
+      position: fixed; 
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; 
+      z-index: -1;
+    }
+
+    /* Form container */
+    .container {
+      background: rgba(0,0,0,0.65);
+      padding: 30px; 
+      border-radius: 15px;
+      max-width: 550px; 
+      width: 95%;
+      margin-top: 100px; /* push below navbar */
+    }
+    h1 {
+      font-size: 2rem; 
+      margin-bottom: 15px;
+    }
+    form {
+      display: flex; 
+      flex-direction: column; 
+      gap: 12px;
+    }
+    input, select, button {
+      padding: 12px; 
+      font-size: 1rem;
+      border: none; 
+      border-radius: 6px;
+    }
+    button {
+      background: #ff6600; 
+      color: white;
+      font-weight: bold; 
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #e55a00;
+    }
+    .result-box {
+      margin-top: 20px;
+      background: rgba(255,255,255,0.1);
+      padding: 15px; 
+      border-radius: 10px;
+      font-size: 1rem; 
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation bar -->
+  <nav>
+    <h1>🚆 Train Delay Prediction</h1>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="predict.html">Predict</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+  </nav>
+
+  <!-- Background video -->
+  <video autoplay muted loop class="bg-video">
+    <source src="images/predication.mp4" type="video/mp4">
+    Your browser does not support HTML5 video.
+  </video>
+
+  <!-- Predictor Form -->
+  <div class="container">
+    <h1>🚆 Train Delay Predictor</h1>
+    <form onsubmit="event.preventDefault(); predictDelay();">
+      <input type="number" id="distance" placeholder="Enter distance (km)" required>
+
+      <select id="weather">
+        <option value="Clear">☀️ Clear</option>
+        <option value="Rainy">🌧️ Rainy</option>
+        <option value="Foggy">🌫️ Foggy</option>
+        <option value="Stormy">⛈️ Stormy</option>
+      </select>
+
+      <select id="time">
+        <option value="Morning">🌅 Morning (6–10 AM)</option>
+        <option value="Afternoon">🌞 Afternoon (11–4 PM)</option>
+        <option value="Evening">🌆 Evening (5–9 PM)</option>
+        <option value="Night">🌙 Night (10 PM–5 AM)</option>
+      </select>
+
+      <select id="route">
+        <option value="HighSpeed">🚄 High-speed</option>
+        <option value="Express">🚆 Express</option>
+        <option value="Local">🚉 Local</option>
+        <option value="Freight">🚛 Freight</option>
+      </select>
+
+      <input type="number" id="stops" placeholder="Number of stops" required>
+
+      <button type="submit">Predict Delay</button>
+    </form>
+    <div class="result-box" id="result">Enter details to see prediction.</div>
+  </div>
+
+  <script>
+    function predictDelay() {
+      const d = parseFloat(document.getElementById('distance').value || 0);
+      const w = document.getElementById('weather').value;
+      const t = document.getElementById('time').value;
+      const r = document.getElementById('route').value;
+      const s = parseInt(document.getElementById('stops').value || 0);
+
+      if (d <= 0) {
+        document.getElementById('result').textContent = "⚠️ Please enter a valid distance.";
+        return;
+      }
+
+      // 1. Base travel time (minutes)
+      const avgSpeed = (r === "HighSpeed") ? 120 : (r === "Express") ? 90 : (r === "Local") ? 60 : 40;
+      let baseTime = (d / avgSpeed) * 60;
+
+      // 2. Weather factor
+      let weatherFactor = 0;
+      switch (w) {
+        case "Clear": weatherFactor = 0.05; break;
+        case "Rainy": weatherFactor = 0.15; break;
+        case "Foggy": weatherFactor = 0.25; break;
+        case "Stormy": weatherFactor = 0.40; break;
+      }
+
+      // 3. Time of day factor
+      let timeFactor = 0;
+      switch (t) {
+        case "Morning": timeFactor = 0.15; break;
+        case "Afternoon": timeFactor = 0.05; break;
+        case "Evening": timeFactor = 0.20; break;
+        case "Night": timeFactor = 0.1; break;
+      }
+
+      // 4. Stops factor (each stop adds 2% delay chance)
+      let stopFactor = s * 0.02;
+
+      // 5. Random factor (unpredictable events)
+      const randomFactor = Math.random() * 0.1;
+
+      // Final delay calculation
+      const delay = baseTime * (weatherFactor + timeFactor + stopFactor + randomFactor);
+
+      // Round values
+      const minutes = Math.round(delay);
+      const baseMinutes = Math.round(baseTime);
+
+      // Show details
+      document.getElementById('result').innerHTML = `
+        📏 Distance: <b>${d} km</b><br>
+        ⏱️ Base travel time: <b>${baseMinutes} minutes</b><br>
+        🌦️ Weather: <b>${w}</b> (Factor: ${(weatherFactor*100).toFixed(0)}%)<br>
+        🕒 Time of Day: <b>${t}</b> (Factor: ${(timeFactor*100).toFixed(0)}%)<br>
+        🚉 Route: <b>${r}</b> (Speed: ${avgSpeed} km/h)<br>
+        🛑 Stops: <b>${s}</b> (Factor: ${(stopFactor*100).toFixed(0)}%)<br>
+        🎲 Random factor: <b>+${(randomFactor*100).toFixed(0)}%</b><br><br>
+        🚆 <b>Predicted Delay: ~${minutes} minutes</b>
+      `;
+    }
+  </script>
+
+</body>
+</html>
